@@ -1,0 +1,31 @@
+schema_version = "1.0.0"
+
+id = "native_menus"
+version = "0.2.0"
+name = "Native Menus"
+tagline = "Puts Blender's top bar menus in the macOS menu bar"
+maintainer = "Enxvinity"
+type = "add-on"
+website = "https://github.com/NotEnxvinity/native-menus"
+tags = ["Interface"]
+
+blender_version_min = "4.2.0"
+
+license = ["SPDX:GPL-3.0-or-later"]
+copyright = ["2026 Enxvinity"]
+
+platforms = ["macos-arm64", "macos-x64"]
+
+# PyObjC, bundled so there's no pip step. Blender installs only the wheels
+# matching its own Python version.
+wheels = [
+  "./wheels/pyobjc_core-13.1-cp311-cp311-macosx_10_9_universal2.whl",
+  "./wheels/pyobjc_core-13.1-cp312-cp312-macosx_10_13_universal2.whl",
+  "./wheels/pyobjc_core-13.1-cp313-cp313-macosx_10_13_universal2.whl",
+  "./wheels/pyobjc_framework_cocoa-13.1-cp311-cp311-macosx_10_9_universal2.whl",
+  "./wheels/pyobjc_framework_cocoa-13.1-cp312-cp312-macosx_10_13_universal2.whl",
+  "./wheels/pyobjc_framework_cocoa-13.1-cp313-cp313-macosx_10_13_universal2.whl",
+]
+
+[permissions]
+files = "Reads Blender's recent files list to show Open Recent"
