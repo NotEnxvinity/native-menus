@@ -1,0 +1,58 @@
+name: Build extension
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download PyObjC wheels
+        run: |
+          mkdir -p native_menus/wheels
+          for v in 3.11 3.12 3.13; do
+            pip download --only-binary=:all: --no-deps -d native_menus/wheels \
+              --platform macosx_11_0_arm64 --platform macosx_10_13_universal2 --platform macosx_10_9_universal2 \
+              --python-version "$v" pyobjc-core==13.1 pyobjc-framework-Cocoa==13.1
+          done
+          ls native_menus/wheels
+
+      - name: Check the manifest's wheels exist
+        run: |
+          python - <<'PY'
+          import os, sys, tomllib
+          m = tomllib.load(open("native_menus/blender_manifest.toml", "rb"))
+          missing = [w for w in m["wheels"] if not os.path.isfile(os.path.join("native_menus", w))]
+          if missing:
+              sys.exit(f"missing wheels: {missing}")
+          print("all wheels present, version", m["version"])
+          PY
+
+      - name: Zip the extension
+        run: |
+          VERSION=$(python -c "import tomllib;print(tomllib.load(open('native_menus/blender_manifest.toml','rb'))['version'])")
+          ZIP="native_menus-$VERSION.zip"
+          (cd native_menus && zip -r "../$ZIP" . -x '__pycache__/*')
+          echo "ZIP=$ZIP" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native_menus
+          path: ${{ env.ZIP }}
+
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        run: gh release upload "${{ github.event.release.tag_name }}" "$ZIP" --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
